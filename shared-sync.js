@@ -111,12 +111,11 @@
   window.usoShared = {
     requestImport: () => document.querySelector("#import-file")?.click(),
     saveWorkbook,
-    refreshData: () => loadSharedData({ silent: false })
+    refreshData: () => {
+      if (typeof window.syncDashboardFromSheets === "function") {
+        return window.syncDashboardFromSheets(true);
+      }
+      return loadSharedData({ silent: false });
+    }
   };
-
-  window.setTimeout(() => loadSharedData({ silent: true }), 0);
-
-  // Open dashboards follow the newest shared workbook without requiring login.
-  window.setInterval(() => loadSharedData({ silent: true, onlyIfChanged: true }), 60000);
-  window.addEventListener("focus", () => loadSharedData({ silent: true, onlyIfChanged: true }));
 })();

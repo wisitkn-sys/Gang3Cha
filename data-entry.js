@@ -399,6 +399,7 @@
     syncDashboardFromSheets(true);
   });
 
+  window.syncDashboardFromSheets = syncDashboardFromSheets;
   setActiveForm(activeFormKey);
   syncDashboardFromSheets(false);
 })();
