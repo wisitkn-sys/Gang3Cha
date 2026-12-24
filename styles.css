@@ -1298,15 +1298,15 @@ footer {
 
 
   .print-logo-box {
-    flex: 0 0 108px;
+    flex: 0 0 116px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
   .print-logo-forth {
-    max-width: 112px;
-    max-height: 54px;
+    max-width: 108px;
+    max-height: 52px;
     object-fit: contain;
   }
 
@@ -1325,7 +1325,7 @@ footer {
     font-size: 11.2px;
     font-weight: 700;
     color: #17324b;
-    line-height: 1.24;
+    line-height: 1.32;
   }
 
   .print-project-name {
@@ -1348,8 +1348,8 @@ footer {
 
   .print-page-two .print-header,
   .print-page-three .print-header {
-    margin-left: -9px;
-    margin-right: -9px;
+    margin-left: 0;
+    margin-right: 0;
   }
 
   .action-center {
