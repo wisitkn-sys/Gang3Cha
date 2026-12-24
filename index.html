@@ -14,6 +14,7 @@
     rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./fixed-station.css" />
+  <link rel="stylesheet" href="./data-entry.css" />
 </head>
 
 <body>
@@ -58,6 +59,13 @@
             <path d="M16 3v4h4M8 11h8M8 15h8M8 19h5" />
           </svg>
           <span>หัวข้อรายงาน</span>
+        </button>
+        <button class="nav-item" id="data-entry-nav" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+          <span>กรอกข้อมูล</span>
         </button>
         <button class="nav-item" id="print-report-nav" type="button">
           <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -387,6 +395,137 @@
         </div>
       </section>
 
+      <section class="entry-panel" id="data-entry-panel" hidden aria-label="กรอกข้อมูลลง Google Sheets">
+        <div class="entry-header">
+          <div>
+            <p class="panel-kicker">GOOGLE SHEETS DATA ENTRY</p>
+            <h2>กรอกข้อมูลเข้าระบบ (Google Sheets)</h2>
+            <p class="entry-subtitle">บันทึกข้อมูลผ่าน Vercel API (`/api/sheets`) โดยไม่เปิดเผยรหัสเชื่อมต่อในหน้าเว็บ</p>
+          </div>
+          <span class="entry-connection" id="entry-connection-status">ยังไม่ได้ตรวจสอบการเชื่อมต่อ</span>
+        </div>
+
+        <div class="entry-tabs" role="tablist" aria-label="เลือกประเภทข้อมูลที่ต้องการกรอก">
+          <button class="entry-tab active" type="button" role="tab" aria-selected="true" data-entry-tab="event-log">Event Log</button>
+          <button class="entry-tab" type="button" role="tab" aria-selected="false" data-entry-tab="overview">Overview (ระบบ/สถานี)</button>
+          <button class="entry-tab" type="button" role="tab" aria-selected="false" data-entry-tab="fixed-station">Fixed Station</button>
+        </div>
+
+        <form class="entry-form" id="entry-form-event-log">
+          <div class="entry-field">
+            <label for="entry-ev-system">ระบบ</label>
+            <select id="entry-ev-system" required>
+              <option value="BSSC">BSSC</option>
+              <option value="SD-WAN">SD-WAN</option>
+              <option value="Microwave">Microwave</option>
+              <option value="Dispatcher">Dispatcher</option>
+            </select>
+          </div>
+          <div class="entry-field">
+            <label for="entry-ev-date">วันที่</label>
+            <input id="entry-ev-date" type="date" required />
+          </div>
+          <div class="entry-field">
+            <label for="entry-ev-downtime">Downtime (นาที)</label>
+            <input id="entry-ev-downtime" type="number" min="0" max="1440" step="1" value="0" required />
+          </div>
+          <div class="entry-field">
+            <label for="entry-ev-availability">Online (%)</label>
+            <input id="entry-ev-availability" type="number" min="0" max="100" step="0.000001" value="100" required />
+          </div>
+          <div class="entry-field wide">
+            <label for="entry-ev-note">หมายเหตุ / รายละเอียดเหตุการณ์</label>
+            <textarea id="entry-ev-note" rows="2" placeholder="ระบุรายละเอียดเหตุการณ์ (ถ้ามี)"></textarea>
+          </div>
+          <div class="entry-field wide">
+            <div class="entry-actions">
+              <button class="entry-submit-btn" type="submit">บันทึก Event Log</button>
+            </div>
+          </div>
+        </form>
+
+        <form class="entry-form" id="entry-form-overview" hidden>
+          <div class="entry-field">
+            <label for="entry-ov-code">รหัสระบบ / สถานี</label>
+            <select id="entry-ov-code" required></select>
+          </div>
+          <div class="entry-field">
+            <label for="entry-ov-name">ชื่อระบบ / สถานี</label>
+            <input id="entry-ov-name" type="text" required />
+          </div>
+          <div class="entry-field">
+            <label for="entry-ov-status">สถานะ</label>
+            <select id="entry-ov-status" required>
+              <option value="online">Online</option>
+              <option value="warning">Warning</option>
+              <option value="down">Down</option>
+            </select>
+          </div>
+          <div class="entry-field">
+            <label for="entry-ov-alarm">จำนวน Alarm</label>
+            <input id="entry-ov-alarm" type="number" min="0" step="1" value="0" required />
+          </div>
+          <div class="entry-field">
+            <label for="entry-ov-checked">เวลาตรวจสอบ</label>
+            <input id="entry-ov-checked" type="text" value="08:30" placeholder="เช่น 08:30" />
+          </div>
+          <div class="entry-field wide">
+            <label for="entry-ov-note">หมายเหตุ</label>
+            <textarea id="entry-ov-note" rows="2" placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
+          </div>
+          <div class="entry-field wide">
+            <div class="entry-actions">
+              <button class="entry-submit-btn" type="submit">บันทึก Overview Log</button>
+            </div>
+          </div>
+        </form>
+
+        <form class="entry-form" id="entry-form-fixed-station" hidden>
+          <div class="entry-field">
+            <label for="entry-fs-province">จังหวัด</label>
+            <input id="entry-fs-province" type="text" placeholder="ระบุจังหวัด" required />
+          </div>
+          <div class="entry-field">
+            <label for="entry-fs-code">รหัสสถานี</label>
+            <input id="entry-fs-code" type="text" placeholder="เช่น FS-01" />
+          </div>
+          <div class="entry-field">
+            <label for="entry-fs-name">ชื่อสถานี Fixed Station</label>
+            <input id="entry-fs-name" type="text" placeholder="ระบุชื่อสถานี" required />
+          </div>
+          <div class="entry-field">
+            <label for="entry-fs-status">สถานะ</label>
+            <select id="entry-fs-status" required>
+              <option value="online">Online</option>
+              <option value="warning">Warning</option>
+              <option value="down">Down</option>
+            </select>
+          </div>
+          <div class="entry-field wide">
+            <label for="entry-fs-detail">รายละเอียด / หมายเหตุ</label>
+            <textarea id="entry-fs-detail" rows="2" placeholder="ระบุอาการหรือการดำเนินการ (ถ้ามี)"></textarea>
+          </div>
+          <div class="entry-field wide">
+            <div class="entry-actions">
+              <button class="entry-submit-btn" type="submit">บันทึก Fixed Station Log</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="entry-auth-row">
+          <div class="entry-field" id="entry-password-wrap" hidden>
+            <label for="entry-password">รหัสผ่านสำหรับบันทึกข้อมูล</label>
+            <input id="entry-password" type="password" autocomplete="current-password" placeholder="กรอก ENTRY_PASSWORD" />
+          </div>
+          <div class="entry-actions">
+            <button class="entry-secondary-btn" id="entry-check-btn" type="button">ตรวจสอบการเชื่อมต่อ</button>
+            <button class="entry-secondary-btn" id="entry-back-btn" type="button">กลับหน้าภาพรวม</button>
+          </div>
+        </div>
+
+        <div class="entry-feedback" id="entry-feedback" role="status" aria-live="polite" hidden></div>
+      </section>
+
       <footer>ระบบ DTRS · โครงการเพิ่มประสิทธิภาพระบบโครงข่ายสื่อสารด้วยอุปกรณ์ทวนสัญญาณผ่านคลื่นความถี่สูง (SHF) <span
           id="app-version"></span>
       </footer>
@@ -524,6 +663,7 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="./app.js"></script>
   <script src="./fixed-station.js"></script>
+  <script src="./data-entry.js"></script>
 </body>
 
 </html>

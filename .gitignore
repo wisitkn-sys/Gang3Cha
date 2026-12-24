@@ -13,3 +13,9 @@ Desktop.ini
 
 # Local logs
 *.log
+
+# Environment variables & Google credentials
+.env
+.env.*
+*-credentials.json
+service-account*.json

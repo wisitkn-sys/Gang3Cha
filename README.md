@@ -69,3 +69,20 @@ python -m http.server 8000
 - **การตั้งชื่อ**: Kebab-case สำหรับ Class name และ DOM ID (เช่น `#system-grid`, `.station-type`)
 - **Accessibility**: ทุกปุ่มควบคุมต้องมี `aria-label` หรือชื่อกำกับที่ชัดเจน และรองรับการสั่งงานด้วย Keyboard (`Tab`, `Enter`, `Space`, `Esc`)
 - อ่านรายละเอียดเพิ่มเติมได้ที่ [AGENTS.md](file:///d:/Forth/0.USO/Codex/AGENTS.md) และ [UI_GUIDELINES.md](file:///d:/Forth/0.USO/Codex/UI_GUIDELINES.md)
+
+---
+
+## การเชื่อมต่อแท็บกรอกข้อมูลกับ Google Sheets (Vercel)
+
+หน้าเว็บมีแท็บ **กรอกข้อมูล** ที่ส่งข้อมูลไปยัง Google Sheets ผ่าน Vercel Serverless Function (`api/sheets.js`) โดยไม่เก็บ Credentials ในโค้ดฝั่ง browser
+
+### Environment Variables ที่ต้องตั้งบน Vercel
+- `GOOGLE_SERVICE_ACCOUNT_EMAIL`: อีเมล Service Account ของ Google Cloud
+- `GOOGLE_PRIVATE_KEY`: ค่า `private_key` จากไฟล์ JSON ของ Service Account
+- `GOOGLE_SHEET_ID`: รหัสไฟล์ Google Sheets (แชร์สิทธิ์ Editor ให้ Service Account)
+- `ENTRY_PASSWORD` *(แนะนำ)*: รหัสผ่านสำหรับตรวจสอบก่อนบันทึกข้อมูล
+
+### แท็บปลายทางใน Google Sheets
+- `Event Log` (`A:E`) — System, Date, Online (%), Down time(min), Note
+- `Overview_Log` (`A:G`) — Code, Name, Status, Alarm Count, Checked, Note, Timestamp
+- `Fixed_Station_Log` (`A:F`) — Province, Code, Name, Status, Detail, Timestamp
