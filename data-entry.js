@@ -411,7 +411,7 @@
           hour: "2-digit",
           minute: "2-digit"
         }).format(now);
-        lastUpdated.textContent = `อัปเดตล่าสุด ${dateText} ${timeText} (Google Sheets)`;
+        lastUpdated.textContent = `อัปเดตล่าสุด ${dateText} ${timeText}`;
       }
 
       if (showStatusToast) {

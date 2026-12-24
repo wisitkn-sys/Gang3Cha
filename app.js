@@ -4,7 +4,9 @@ const systemStatusSchema = 3;
 try {
   const storedData = JSON.parse(localStorage.getItem("dtrs-dashboard-data"));
   if (storedData?.systemStatusSchema === systemStatusSchema) {
+    const _bundledVersion = window.dashboardData?.version;
     Object.assign(window.dashboardData, storedData);
+    if (_bundledVersion) window.dashboardData.version = _bundledVersion;
   }
 } catch { /* Keep bundled data when local fallback is unavailable. */ }
 
