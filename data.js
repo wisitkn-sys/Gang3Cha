@@ -1,7 +1,7 @@
 // Extracted from: รายงานประจำวันชุมสาย v2.2.xlsx
 // Sheets: รายงานสรุป, Overview, Event Log
 window.dashboardData = {
-  version: "1.5.0",
+  version: "1.6.0",
   systemStatusSchema: 3,
   source: "รายงานประจำวันชุมสาย v2.5.xlsx",
   systems: [

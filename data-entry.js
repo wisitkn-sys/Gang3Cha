@@ -242,5 +242,163 @@
     });
   });
 
+  const openSheetBtn = document.getElementById("open-sheet-button");
+  const refreshBtn = document.getElementById("refresh-button");
+  let liveSheetUrl = "";
+
+  function applySheetUrl(url) {
+    if (!url || !openSheetBtn) return;
+    liveSheetUrl = url;
+    openSheetBtn.href = url;
+  }
+
+  function excelSerialToIso(value) {
+    if (typeof value === "number" && value > 30000) {
+      const utcMs = Math.round((value - 25569) * 86400 * 1000);
+      return new Date(utcMs).toISOString().slice(0, 10);
+    }
+    const parsed = new Date(value);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+    return "";
+  }
+
+  function applyOverviewRows(overview) {
+    if (!Array.isArray(overview) || overview.length < 4) return;
+    const systems = window.dashboardData?.systems || [];
+    systems.forEach((system) => {
+      const row = overview.find((cells) => String(cells?.[20] ?? "").trim() === system.id);
+      const status = String(row?.[22] ?? "");
+      if (/ปกติ|normal|online|operational|healthy|\bok\b/i.test(status)) system.status = "online";
+      if (/ควรตรวจสอบ|warning|unstable|check/i.test(status)) system.status = "warning";
+      if (/ขัดข้อง|down|offline|failed|critical/i.test(status)) system.status = "down";
+    });
+
+    const stations = window.dashboardData?.stations;
+    const getStatus = window.stationStatusFromOverviewRow;
+    const getAlarmCount = window.stationAlarmCountFromOverviewRow;
+    if (!Array.isArray(stations) || typeof getStatus !== "function" || typeof getAlarmCount !== "function") return;
+
+    const gatewayIndex = { value: 0 };
+    const importedStations = overview
+      .slice(3)
+      .filter((row) => /^(BS-\d+|AGW)$/i.test(String(row?.[0] ?? "").trim()))
+      .map((row) => {
+        const code = String(row[0]).trim();
+        const gateway = /^AGW$/i.test(code);
+        const displayCode = gateway ? "AGW-" + String(++gatewayIndex.value).padStart(2, "0") : code;
+        return {
+          type: gateway ? "gateway" : "base",
+          code: displayCode,
+          name: String(row[1] ?? "").trim(),
+          device: gateway ? "Analog Gateway" : "Base Station",
+          checked: "ล่าสุด",
+          status: getStatus(row),
+          alarmCount: getAlarmCount(row)
+        };
+      });
+
+    if (importedStations.length) {
+      stations.splice(0, stations.length, ...importedStations);
+    }
+  }
+
+  function applyEventLogRows(eventLog) {
+    if (!Array.isArray(eventLog) || eventLog.length < 2) return;
+    const headers = eventLog[0].map((h) => String(h ?? "").trim());
+    const idxSys = headers.findIndex((h) => /^system$/i.test(h));
+    const idxDate = headers.findIndex((h) => /^date$/i.test(h));
+    const idxOnline = headers.findIndex((h) => /online/i.test(h));
+    const idxDown = headers.findIndex((h) => /down\s*time/i.test(h));
+    if (idxSys < 0 || idxDate < 0) return;
+
+    const rows = eventLog
+      .slice(1)
+      .map((row) => {
+        const system = String(row?.[idxSys] ?? "").trim();
+        const date = excelSerialToIso(row?.[idxDate]);
+        if (!system || !date) return null;
+        const availability = Number(row?.[idxOnline]);
+        const downtime = Number(row?.[idxDown]);
+        return {
+          system,
+          date,
+          availability: Number.isFinite(availability) ? availability : 100,
+          downtime: Number.isFinite(downtime) ? downtime : 0
+        };
+      })
+      .filter(Boolean);
+
+    if (!rows.length) return;
+    window.dashboardData.events.rows = rows;
+    const avg = rows.reduce((sum, r) => sum + r.availability, 0) / rows.length;
+    const totalDown = rows.reduce((sum, r) => sum + r.downtime, 0);
+    window.dashboardData.summary = {
+      ...(window.dashboardData.summary || {}),
+      averageAvailability: avg,
+      totalDowntime: totalDown
+    };
+  }
+
+  async function syncDashboardFromSheets(showStatusToast = false) {
+    try {
+      const response = await fetch(`${API_URL}?action=dashboard`, { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || `เชื่อมต่อไม่สำเร็จ (${response.status})`);
+      }
+
+      statusChecked = true;
+      applySheetUrl(data.sheetUrl);
+      if (passwordWrap) passwordWrap.hidden = !data.passwordRequired;
+      const sheetCount = Array.isArray(data.sheets) ? data.sheets.length : 0;
+      setConnectionStatus(`เชื่อมต่อแล้ว: ${data.title || "Google Sheets"} (${sheetCount} ชีต)`, "ok");
+
+      applyOverviewRows(data.overview);
+      applyEventLogRows(data.eventLog);
+      if (data.title) window.dashboardData.source = `${data.title} (Google Sheets)`;
+
+      window.renderSystems?.();
+      window.renderStations?.();
+      window.renderDateOptions?.();
+      window.renderDataSourceName?.();
+      window.renderDataSourceRange?.();
+      window.renderReport?.("daily");
+      window.updateSidebarStatus?.();
+
+      const lastUpdated = document.getElementById("last-updated");
+      if (lastUpdated) {
+        const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+        lastUpdated.textContent = `อัปเดตจาก Google Sheets ${timeText}`;
+      }
+
+      if (showStatusToast) {
+        const toast = document.getElementById("toast");
+        if (toast) {
+          toast.textContent = "อัปเดตข้อมูลล่าสุดจาก Google Sheets แล้ว";
+          toast.classList.add("show");
+          window.setTimeout(() => toast.classList.remove("show"), 2600);
+        }
+      }
+    } catch (error) {
+      setConnectionStatus("ยังไม่พร้อมเชื่อมต่อ API", "error");
+      if (showStatusToast) {
+        showFeedback("ดึงข้อมูลจาก Google Sheets ไม่สำเร็จ: " + (error.message || ""), true);
+      }
+    }
+  }
+
+  openSheetBtn?.addEventListener("click", (event) => {
+    if (!liveSheetUrl) {
+      event.preventDefault();
+      setEntryMode(true);
+      checkConnection();
+    }
+  });
+
+  refreshBtn?.addEventListener("click", () => {
+    syncDashboardFromSheets(true);
+  });
+
   setActiveForm(activeFormKey);
+  syncDashboardFromSheets(false);
 })();

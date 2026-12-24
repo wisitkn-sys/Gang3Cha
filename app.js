@@ -67,13 +67,32 @@ function reportDateLabel() {
 function dateFilterLabel() {
   if (rangeStart && !rangeEnd) return "เริ่ม " + thaiDate(rangeStart, { day: "numeric", month: "short" });
   if (rangeStart && rangeEnd) return periodLabel("range", periodData("range").dates);
+  if (currentPeriod === "daily" && selectedDate) return thaiDate(selectedDate, { day: "numeric", month: "long", year: "numeric" });
   const dates = periodData(currentPeriod).dates;
   if (!dates.length) return "เลือกวันที่";
   return currentPeriod === "daily" ? thaiDate(dates[0], { day: "numeric", month: "long", year: "numeric" }) : periodLabel(currentPeriod, dates);
 }
+function updateSidebarStatus() {
+  const statusEl = $("#sidebar-system-status");
+  const dotEl = $("#sidebar-live-dot");
+  if (!statusEl) return;
+  const hasDown = systems.some((system) => system.status === "down") || stations.some((station) => station.status === "down");
+  const hasWarning = systems.some((system) => system.status === "warning") || stations.some((station) => station.status === "warning");
+  if (hasDown) {
+    statusEl.textContent = "พบระบบขัดข้อง";
+    if (dotEl) dotEl.style.background = "#dc2626";
+  } else if (hasWarning) {
+    statusEl.textContent = "ควรตรวจสอบ";
+    if (dotEl) dotEl.style.background = "#d97706";
+  } else {
+    statusEl.textContent = "ระบบทำงานปกติ";
+    if (dotEl) dotEl.style.background = "#16a34a";
+  }
+}
 function renderDateContext() {
   const lastUpdated = $("#last-updated");
   if (lastUpdated) lastUpdated.textContent = "อัปเดต " + reportDateLabel();
+  updateSidebarStatus();
 }
 function renderDataSourceName() {
   const source = $("#data-source-name");
@@ -414,7 +433,11 @@ function renderDateOptions() {
   const dateFilter = $("#date-filter");
   if (!dateFilter) return;
   const dates = [...new Set((window.dashboardData.events?.rows || []).map((row) => row.date))].sort();
-  selectedDate = dates.includes(selectedDate) ? selectedDate : dates.at(-1);
+  if (!selectedDate) {
+    selectedDate = dateValue(new Date());
+  } else if (!dates.includes(selectedDate) && selectedDate !== dateValue(new Date())) {
+    selectedDate = dates.at(-1) || dateValue(new Date());
+  }
   calendarMonth = selectedDate ? parseDateValue(selectedDate) : new Date();
   dateFilter.textContent = dateFilterLabel();
   renderDateContext();
@@ -729,3 +752,12 @@ window.addEventListener("resize", () => { drawChart(); if ($("#calendar-dialog")
 window.addEventListener("scroll", () => { if ($("#calendar-dialog")?.open) positionCalendar(); }, true);
 renderSystems(); renderStations(); renderDateOptions(); renderDataSourceName(); renderDataSourceRange(); renderPrintPages(); renderPreviewImageGrid(); renderReport("daily");
 const _ver = window.dashboardData?.version; if (_ver && $("#app-version")) $("#app-version").textContent = "v" + _ver;
+window.stationStatusFromOverviewRow = stationStatusFromOverviewRow;
+window.stationAlarmCountFromOverviewRow = stationAlarmCountFromOverviewRow;
+window.renderSystems = renderSystems;
+window.renderStations = renderStations;
+window.renderDateOptions = renderDateOptions;
+window.renderDataSourceName = renderDataSourceName;
+window.renderDataSourceRange = renderDataSourceRange;
+window.renderReport = renderReport;
+window.updateSidebarStatus = updateSidebarStatus;

@@ -176,8 +176,48 @@ module.exports = async (req, res) => {
         return res.status(200).json({
           ok: true,
           title: meta.properties?.title || "",
+          sheetUrl: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`,
           sheets: (meta.sheets || []).map((s) => s.properties?.title).filter(Boolean),
           passwordRequired: Boolean(process.env.ENTRY_PASSWORD)
+        });
+      }
+
+      if (action === "dashboard") {
+        const meta = await sheetsRequest(
+          `/${encodeURIComponent(sheetId)}?fields=properties.title,sheets.properties.title`,
+          accessToken
+        );
+        const sheetTitles = new Set((meta.sheets || []).map((s) => s.properties?.title).filter(Boolean));
+        const ranges = [];
+        if (sheetTitles.has("Overview")) ranges.push("'Overview'!A1:Y30");
+        if (sheetTitles.has("Event Log")) ranges.push("'Event Log'!A1:E2000");
+        if (sheetTitles.has("Fixed Station")) ranges.push("'Fixed Station'!A1:F300");
+
+        let valueRanges = [];
+        if (ranges.length) {
+          const query = ranges.map((r) => `ranges=${encodeURIComponent(r)}`).join("&");
+          const batch = await sheetsRequest(
+            `/${encodeURIComponent(sheetId)}/values:batchGet?${query}&valueRenderOption=UNFORMATTED_VALUE`,
+            accessToken
+          );
+          valueRanges = batch.valueRanges || [];
+        }
+
+        const getValuesBySheet = (sheetName) => {
+          const match = valueRanges.find((vr) => String(vr.range || "").replace(/^'|'$/g, "").startsWith(sheetName));
+          return match?.values || [];
+        };
+
+        return res.status(200).json({
+          ok: true,
+          title: meta.properties?.title || "",
+          sheetUrl: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`,
+          fetchedAt: new Date().toISOString(),
+          passwordRequired: Boolean(process.env.ENTRY_PASSWORD),
+          sheets: [...sheetTitles],
+          overview: getValuesBySheet("Overview"),
+          eventLog: getValuesBySheet("Event Log"),
+          fixedStation: getValuesBySheet("Fixed Station")
         });
       }
 

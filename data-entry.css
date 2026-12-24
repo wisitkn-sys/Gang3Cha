@@ -217,8 +217,16 @@ body.entry-mode #report-content {
   display: none;
 }
 
+.open-sheet-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
 @media print {
-  .entry-panel {
+  .entry-panel,
+  .open-sheet-link {
     display: none !important;
   }
 }
