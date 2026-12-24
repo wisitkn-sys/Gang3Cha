@@ -440,6 +440,9 @@
       pwdError.hidden = true;
       pwdError.textContent = "";
     }
+    // Open the tab synchronously during the click/submit gesture so popup blockers do not suppress it.
+    const popup = window.open("", "_blank");
+    if (popup) popup.opener = null;
     try {
       const response = await fetch(API_URL, {
         method: "POST",
@@ -454,8 +457,13 @@
         throw new Error(result.error || "รหัสผ่านไม่ถูกต้อง");
       }
       closePasswordDialog();
-      window.open(result.sheetUrl, "_blank", "noopener,noreferrer");
+      if (popup && !popup.closed) {
+        popup.location.href = result.sheetUrl;
+      } else {
+        window.location.assign(result.sheetUrl);
+      }
     } catch (error) {
+      if (popup && !popup.closed) popup.close();
       if (pwdError) {
         pwdError.textContent = error.message || "รหัสผ่านไม่ถูกต้อง";
         pwdError.hidden = false;
