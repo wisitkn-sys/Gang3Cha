@@ -23,12 +23,9 @@
     return index >= 0 ? index : fallback;
   }
 
-  function parseFixedStationSheet(workbook) {
-    const sheet = workbook.Sheets?.["Fixed Station"];
-    if (!sheet || !window.XLSX) return [];
-
-    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: true });
-    const headerIndex = matrix.findIndex((row) => row.some((cell) => /ลำดับ.*tor/i.test(String(cell))) && row.some((cell) => /หมู่บ้าน/i.test(String(cell))));
+  function parseFixedStationMatrix(matrix) {
+    if (!Array.isArray(matrix) || !matrix.length) return [];
+    const headerIndex = matrix.findIndex((row) => Array.isArray(row) && row.some((cell) => /ลำดับ.*tor/i.test(String(cell))) && row.some((cell) => /หมู่บ้าน/i.test(String(cell))));
     if (headerIndex < 0) return [];
 
     const headers = matrix[headerIndex];
@@ -53,6 +50,13 @@
         offline
       };
     }).filter((row) => row.tor || row.village || row.subdistrict || row.district || row.province);
+  }
+
+  function parseFixedStationSheet(workbook) {
+    const sheet = workbook.Sheets?.["Fixed Station"];
+    if (!sheet || !window.XLSX) return [];
+    const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: true });
+    return parseFixedStationMatrix(matrix);
   }
 
   function fixedStatusBadge(station) {
@@ -424,6 +428,21 @@
     if (file) parseFixedFromFile(file).catch((error) => console.warn("Fixed Station shared data:", error));
   });
 
+  function applyFixedStationMatrix(matrix) {
+    const parsed = parseFixedStationMatrix(matrix);
+    if (!parsed.length) return false;
+    fixedStations = parsed;
+    try {
+      localStorage.setItem("dtrs-fixed-stations", JSON.stringify({ version: 1, rows: parsed }));
+    } catch { /* Keep Fixed Station data in memory if storage is full. */ }
+    selectedProvinces.clear();
+    renderProvincePanel();
+    renderEnhancedStations();
+    renderPrintFixedPage();
+    return true;
+  }
+
+  window.applyFixedStationMatrix = applyFixedStationMatrix;
   window.addEventListener("beforeprint", renderPrintFixedPage);
 
 })();

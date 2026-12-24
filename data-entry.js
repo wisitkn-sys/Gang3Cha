@@ -386,6 +386,9 @@
 
       applyOverviewRows(data.overview);
       applyEventLogRows(data.eventLog);
+      if (Array.isArray(data.fixedStation) && data.fixedStation.length && typeof window.applyFixedStationMatrix === "function") {
+        window.applyFixedStationMatrix(data.fixedStation);
+      }
       if (data.title) window.dashboardData.source = `${data.title} (Google Sheets)`;
 
       window.renderSystems?.();
