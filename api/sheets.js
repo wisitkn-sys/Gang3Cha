@@ -173,12 +173,13 @@ module.exports = async (req, res) => {
           `/${encodeURIComponent(sheetId)}?fields=properties.title,sheets.properties.title`,
           accessToken
         );
+        const passwordRequired = Boolean(process.env.ENTRY_PASSWORD);
         return res.status(200).json({
           ok: true,
           title: meta.properties?.title || "",
-          sheetUrl: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`,
+          sheetUrl: passwordRequired ? "" : `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`,
           sheets: (meta.sheets || []).map((s) => s.properties?.title).filter(Boolean),
-          passwordRequired: Boolean(process.env.ENTRY_PASSWORD)
+          passwordRequired
         });
       }
 
@@ -208,12 +209,13 @@ module.exports = async (req, res) => {
           return match?.values || [];
         };
 
+        const passwordRequired = Boolean(process.env.ENTRY_PASSWORD);
         return res.status(200).json({
           ok: true,
           title: meta.properties?.title || "",
-          sheetUrl: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`,
+          sheetUrl: passwordRequired ? "" : `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`,
           fetchedAt: new Date().toISOString(),
-          passwordRequired: Boolean(process.env.ENTRY_PASSWORD),
+          passwordRequired,
           sheets: [...sheetTitles],
           overview: getValuesBySheet("Overview"),
           eventLog: getValuesBySheet("Event Log"),
@@ -237,6 +239,13 @@ module.exports = async (req, res) => {
       const body = parseBody(req);
       if (!verifyPassword(req)) {
         return res.status(401).json({ ok: false, error: "รหัสผ่านไม่ถูกต้อง" });
+      }
+
+      if (String(body.action || "").trim() === "unlock-sheet") {
+        return res.status(200).json({
+          ok: true,
+          sheetUrl: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/edit`
+        });
       }
 
       const type = String(body.type || "").trim();

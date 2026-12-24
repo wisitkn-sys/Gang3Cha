@@ -666,6 +666,27 @@
       </div>
     </div>
   </dialog>
+  <dialog class="sheet-password-dialog" id="sheet-password-dialog" aria-labelledby="sheet-password-title">
+    <form class="sheet-password-form" id="sheet-password-form" method="dialog">
+      <div class="dialog-head">
+        <div>
+          <p class="panel-kicker">PROTECTED ACCESS</p>
+          <h2 id="sheet-password-title">ยืนยันรหัสผ่าน</h2>
+        </div>
+        <button class="dialog-close" id="sheet-password-close" type="button" aria-label="ปิดหน้าต่าง">×</button>
+      </div>
+      <p class="sheet-password-desc">กรอกรหัสผ่านเพื่อเปิดไฟล์ Google Sheet สำหรับแก้ไขข้อมูล</p>
+      <div class="entry-field">
+        <label for="sheet-password-input">รหัสผ่าน</label>
+        <input id="sheet-password-input" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน" required />
+      </div>
+      <p class="entry-feedback error" id="sheet-password-error" role="alert" hidden></p>
+      <div class="sheet-password-actions">
+        <button class="entry-secondary-btn" id="sheet-password-cancel" type="button">ยกเลิก</button>
+        <button class="entry-submit-btn" id="sheet-password-submit" type="submit">เปิด Google Sheet</button>
+      </div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status">อัปเดตข้อมูลล่าสุดแล้ว</div>
   <script src="./data.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>

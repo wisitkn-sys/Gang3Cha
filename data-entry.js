@@ -243,13 +243,38 @@
   });
 
   const openSheetBtn = document.getElementById("open-sheet-button");
-  const refreshBtn = document.getElementById("refresh-button");
+  const pwdDialog = document.getElementById("sheet-password-dialog");
+  const pwdForm = document.getElementById("sheet-password-form");
+  const pwdInput = document.getElementById("sheet-password-input");
+  const pwdError = document.getElementById("sheet-password-error");
+  const pwdClose = document.getElementById("sheet-password-close");
+  const pwdCancel = document.getElementById("sheet-password-cancel");
+  const pwdSubmit = document.getElementById("sheet-password-submit");
   let liveSheetUrl = "";
+  let sheetPasswordRequired = false;
 
   function applySheetUrl(url) {
     if (!url || !openSheetBtn) return;
     liveSheetUrl = url;
     openSheetBtn.href = url;
+  }
+
+  function openPasswordDialog() {
+    if (!pwdDialog) return;
+    if (pwdError) {
+      pwdError.hidden = true;
+      pwdError.textContent = "";
+    }
+    if (pwdInput) pwdInput.value = "";
+    if (typeof pwdDialog.showModal === "function") pwdDialog.showModal();
+    else pwdDialog.setAttribute("open", "");
+    window.setTimeout(() => pwdInput?.focus(), 20);
+  }
+
+  function closePasswordDialog() {
+    if (!pwdDialog) return;
+    if (typeof pwdDialog.close === "function") pwdDialog.close();
+    else pwdDialog.removeAttribute("open");
   }
 
   function excelSerialToIso(value) {
@@ -348,8 +373,14 @@
       }
 
       statusChecked = true;
-      applySheetUrl(data.sheetUrl);
-      if (passwordWrap) passwordWrap.hidden = !data.passwordRequired;
+      sheetPasswordRequired = Boolean(data.passwordRequired);
+      if (sheetPasswordRequired) {
+        liveSheetUrl = "";
+        if (openSheetBtn) openSheetBtn.href = "#";
+      } else {
+        applySheetUrl(data.sheetUrl);
+      }
+      if (passwordWrap) passwordWrap.hidden = !sheetPasswordRequired;
       const sheetCount = Array.isArray(data.sheets) ? data.sheets.length : 0;
       setConnectionStatus(`เชื่อมต่อแล้ว: ${data.title || "Google Sheets"} (${sheetCount} ชีต)`, "ok");
 
@@ -388,15 +419,50 @@
   }
 
   openSheetBtn?.addEventListener("click", (event) => {
-    if (!liveSheetUrl) {
+    if (sheetPasswordRequired || !liveSheetUrl) {
       event.preventDefault();
-      setEntryMode(true);
-      checkConnection();
+      openPasswordDialog();
     }
   });
 
-  refreshBtn?.addEventListener("click", () => {
-    syncDashboardFromSheets(true);
+  pwdClose?.addEventListener("click", closePasswordDialog);
+  pwdCancel?.addEventListener("click", closePasswordDialog);
+  pwdDialog?.addEventListener("click", (event) => {
+    if (event.target === pwdDialog) closePasswordDialog();
+  });
+
+  pwdForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = pwdInput?.value || "";
+    if (!password) return;
+    if (pwdSubmit) pwdSubmit.disabled = true;
+    if (pwdError) {
+      pwdError.hidden = true;
+      pwdError.textContent = "";
+    }
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-entry-password": password
+        },
+        body: JSON.stringify({ action: "unlock-sheet" })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok || !result.sheetUrl) {
+        throw new Error(result.error || "รหัสผ่านไม่ถูกต้อง");
+      }
+      closePasswordDialog();
+      window.open(result.sheetUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      if (pwdError) {
+        pwdError.textContent = error.message || "รหัสผ่านไม่ถูกต้อง";
+        pwdError.hidden = false;
+      }
+    } finally {
+      if (pwdSubmit) pwdSubmit.disabled = false;
+    }
   });
 
   window.syncDashboardFromSheets = syncDashboardFromSheets;

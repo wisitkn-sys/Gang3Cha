@@ -224,9 +224,41 @@ body.entry-mode #report-content {
   text-decoration: none;
 }
 
+.sheet-password-dialog {
+  width: min(400px, calc(100vw - 32px));
+  border: 1px solid #d5dfe9;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 20px 50px rgba(16, 42, 67, 0.2);
+}
+
+.sheet-password-dialog::backdrop {
+  background: rgba(16, 42, 67, 0.45);
+}
+
+.sheet-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sheet-password-desc {
+  margin: 0;
+  color: #52606d;
+  font-size: 0.9rem;
+}
+
+.sheet-password-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
 @media print {
   .entry-panel,
-  .open-sheet-link {
+  .open-sheet-link,
+  .sheet-password-dialog {
     display: none !important;
   }
 }
