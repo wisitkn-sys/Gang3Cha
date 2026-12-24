@@ -398,8 +398,17 @@
 
       const lastUpdated = document.getElementById("last-updated");
       if (lastUpdated) {
-        const timeText = new Intl.DateTimeFormat("th-TH", { hour: "2-digit", minute: "2-digit" }).format(new Date());
-        lastUpdated.textContent = `อัปเดตจาก Google Sheets ${timeText}`;
+        const now = new Date();
+        const dateText = new Intl.DateTimeFormat("th-TH-u-ca-buddhist", {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        }).format(now);
+        const timeText = new Intl.DateTimeFormat("th-TH", {
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(now);
+        lastUpdated.textContent = `อัปเดตล่าสุด ${dateText} ${timeText} (Google Sheets)`;
       }
 
       if (showStatusToast) {
